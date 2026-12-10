@@ -23,6 +23,8 @@ Class cligaDataDictionary is a DataDictionary
         Set Field_Option Field liga.Equipos DD_REQUIRED to True
         Set Field_Option Field liga.EquiposMax DD_REQUIRED to True
         Set Field_Option Field liga.Nombre DD_COMMIT to True
+        // Equipos es un contador mantenido por cequipoDataDictionary (Update/Backout): no editable a mano
+        Set Field_Option Field liga.Equipos DD_DISPLAYONLY to True
 
     End_Procedure
 
