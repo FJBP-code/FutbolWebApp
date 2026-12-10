@@ -1,4 +1,5 @@
 ﻿Use DataDict.pkg
+Use cNacionalidadValidationTable.pkg
 
 Open jugador
 Open jugadorposicion
@@ -18,6 +19,16 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+
+        // Sprint 4 (DD1) - validacion de campos
+        Set Key_Field_State Field jugador.ID to True
+        Set Field_Option Field jugador.Nombre DD_REQUIRED to True
+        Set Field_Option Field jugador.Apellido DD_REQUIRED to True
+        Set Field_Option Field jugador.Nombre DD_COMMIT to True
+        Set Field_Option Field jugador.Apellido DD_COMMIT to True
+
+        // Sprint 4 (DD1) - validacion de Nacionalidad con CodeMast/CodeType
+        Set Field_Value_Table Field jugador.Nacionalidad to oNacionalidadValidation
 
     End_Procedure
 

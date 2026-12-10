@@ -171,6 +171,9 @@ Object oZoomLiga is a cWebView
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
 
+        // Sprint 4 (DD1) - nombre solo lectura salvo en altas nuevas
+        WebSet pbReadOnly of oligaNombre to (not(NavigateData.bNewRecord))
+
         Case Begin
             Case (NavigateData.eNavigateType = nfFromMain)
                 // If from main, this is a propbably a main file Select to Zoom.

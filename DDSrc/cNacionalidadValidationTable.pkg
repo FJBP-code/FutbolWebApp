@@ -1,0 +1,12 @@
+// Sprint 4 (DD1) - Paso 2: validacion de Nacionalidad con CodeType/CodeMast
+// Objeto reutilizable de validacion apuntando al Type definido en codetype.
+// No contiene nacionalidades "inventadas": los valores vienen de codemast
+// (Type = 'PAIS'), que se carga con el script SQL del paso 2.
+
+Use Ddvaltbl.pkg
+
+Object oNacionalidadValidation is a CodeValidationTable
+    Set Type_Value to "PAIS"
+    // Nacionalidad admite NULL en MySQL -> permitir valor en blanco
+    Set Allow_Blank_State to True
+End_Object

@@ -7,6 +7,7 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebCombo.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -58,7 +59,7 @@ Object oZoomJugador is a cWebView
             Set psLabel to "Apellido"
         End_Object 
 
-        Object ojugadorNacionalidad is a cWebForm
+        Object ojugadorNacionalidad is a cWebCombo
             Entry_Item jugador.Nacionalidad
             Set piColumnSpan to 8
             Set piColumnIndex to 0
@@ -175,6 +176,10 @@ Object oZoomJugador is a cWebView
 
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
+
+        // Sprint 4 (DD1) - nombre y apellido solo lectura salvo en altas nuevas
+        WebSet pbReadOnly of ojugadorNombre to (not(NavigateData.bNewRecord))
+        WebSet pbReadOnly of ojugadorApellido to (not(NavigateData.bNewRecord))
 
         Case Begin
             Case (NavigateData.eNavigateType = nfFromMain)

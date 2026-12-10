@@ -1,4 +1,6 @@
 ﻿Use DataDict.pkg
+Use cli.pkg
+Use cNacionalidadValidationTable.pkg
 
 Open entrenador
 Open equipo
@@ -11,11 +13,34 @@ Class centrenadorDataDictionary is a DataDictionary
 
         Set Add_Server_File to equipo.File_Number
 
+        // Sprint 4 (DD1) Paso 3 - permitir padre Equipo nulo (despido)
+        Set ParentNullAllowed equipo.File_Number to True
+
         Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // Sprint 4 (DD1) - validacion de campos
+        Set Key_Field_State Field entrenador.ID to True
+        Set Field_Option Field entrenador.Nombre DD_REQUIRED to True
+        Set Field_Option Field entrenador.Apellido DD_REQUIRED to True
+        Set Field_Option Field entrenador.Nombre DD_COMMIT to True
+        Set Field_Option Field entrenador.Apellido DD_COMMIT to True
+
+        // Sprint 4 (DD1) - validacion de Nacionalidad con CodeMast/CodeType
+        Set Field_Value_Table Field entrenador.Nacionalidad to oNacionalidadValidation
+
+    End_Procedure
+
+    // Sprint 4 (DD1) Paso 3 - si la FK a Equipo esta a 0, enviar NULL real a MySQL
+    // DF_FIELD_IS_NULL = 704, definido en C:\Program Files\DataFlex 25.0\Pkg\cli.pkg (linea 36)
+    Procedure Attach_Main_File
+        Forward Send Attach_Main_File
+        If (entrenador.EquipoID = 0) Begin
+            // sintaxis oficial: of <iTable> <iColumn> (EquipoID = columna 5, ver entrenador.fd)
+            Set_Attribute DF_FIELD_IS_NULL of entrenador.File_Number 5 to True
+        End
     End_Procedure
 
 End_Class

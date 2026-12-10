@@ -7,6 +7,7 @@ Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
+Use cWebCombo.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
@@ -57,7 +58,7 @@ Object oZoomEntrenador is a cWebView
             Set psLabel to "Apellido"
         End_Object 
 
-        Object oentrenadorNacionalidad is a cWebForm
+        Object oentrenadorNacionalidad is a cWebCombo
             Entry_Item entrenador.Nacionalidad
             Set piColumnSpan to 8
             Set piColumnIndex to 0
@@ -77,6 +78,30 @@ Object oZoomEntrenador is a cWebView
 
             Procedure OnPrompt
                 Send NavigatePath
+            End_Procedure
+        End_Object 
+
+        Object oDespedirBtn is a cWebButton
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set psCaption to "Despedir"
+
+            Procedure OnClick
+                Boolean bHasRecord
+
+                // Referencia explicita al DDO principal (no depender de Get Server en un cWebButton)
+                Get HasRecord of oentrenador_DD to bHasRecord
+
+                If (bHasRecord) Begin
+                    // 1) limpia el padre Equipo (y LIGA) y vacia el control oequipoID
+                    Send Clear of oequipo_DD
+                    // 2) marca la FK del entrenador como modificada a 0, si no Request_Save
+                    //    no graba porque oentrenador_DD sigue con Changed_State = False.
+                    //    Attach_Main_File transformara ese 0 en NULL real (DF_FIELD_IS_NULL).
+                    Set Field_Changed_Value of oentrenador_DD Field entrenador.EquipoID to 0
+                    // 3) mismo guardado que usa la vista (boton Save / OnViewSaved)
+                    Send Request_Save of oentrenador_DD
+                End
             End_Procedure
         End_Object 
     End_Object 
@@ -139,6 +164,7 @@ Object oZoomEntrenador is a cWebView
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+        WebSet pbRender of oDespedirBtn to False
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
@@ -147,6 +173,10 @@ Object oZoomEntrenador is a cWebView
             WebSet pbRender of oSaveBtn to True
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
+            // Despedir solo con registro existente y equipo cargado (no en altas nuevas)
+            If (bHasRecord and not(NavigateData.bNewRecord)) Begin
+                WebSet pbRender of oDespedirBtn to True
+            End
         End
     End_Procedure
 
@@ -162,6 +192,10 @@ Object oZoomEntrenador is a cWebView
 
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
+
+        // Sprint 4 (DD1) - nombre y apellido solo lectura salvo en altas nuevas
+        WebSet pbReadOnly of oentrenadorNombre to (not(NavigateData.bNewRecord))
+        WebSet pbReadOnly of oentrenadorApellido to (not(NavigateData.bNewRecord))
 
         Case Begin
             Case (NavigateData.eNavigateType = nfFromMain)

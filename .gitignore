@@ -25,6 +25,16 @@ Thumbs.db
 /Release/
 /Publish/
 
+# --- Artefactos generados por el compilador de DataFlex (no versionar) ---
+# WebApp.cfg y WebApp.src SI se versionan (configuracion legitima del proyecto)
+/AppSrc/*.x64.dep
+/AppSrc/*.x64.prn
+/AppSrc/*.x64.err
+/AppSrc/*.dep
+/AppSrc/*.prn
+/AppSrc/*.err
+/AppSrc/*.exe.manifest
+
 # --- Configuración de conexión a la BD (contiene credenciales: UID/contraseña) ---
 /Data/DFConnId.ini
 

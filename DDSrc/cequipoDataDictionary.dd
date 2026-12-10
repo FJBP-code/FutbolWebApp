@@ -21,6 +21,32 @@ Class cequipoDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to True
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
 
+        // Sprint 4 (DD1) - validacion de campos
+        Set Key_Field_State Field equipo.ID to True
+        Set Field_Option Field equipo.Nombre DD_REQUIRED to True
+        Set Field_Option Field equipo.LigaID DD_REQUIRED to True
+        Set Field_Option Field equipo.Nombre DD_COMMIT to True
+
+    End_Procedure
+
+    // Sprint 4 (DD1) Paso 4 - mantener liga.Equipos (patron oficial Update/Backout)
+    // Se accede al file buffer global de liga (ya encontrado y bloqueado en la transaccion)
+    Procedure Backout
+        Forward Send Backout
+        If (liga.ID <> 0) Begin
+            Move (liga.Equipos - 1) to liga.Equipos
+        End
+    End_Procedure
+
+    Procedure Update
+        Forward Send Update
+        If (liga.ID <> 0) Begin
+            If (liga.Equipos >= liga.EquiposMax) Begin
+                // Error en Update -> rollback completo de la transaccion
+                Error DFERR_OPERATOR ("La liga '" + Trim(liga.Nombre) + "' ya tiene el maximo de equipos (" + String(liga.EquiposMax) + ").")
+            End
+            Move (liga.Equipos + 1) to liga.Equipos
+        End
     End_Procedure
 
 End_Class
