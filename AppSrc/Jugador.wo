@@ -176,6 +176,10 @@ Object oZoomJugador is a cWebView
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
 
+        // Sprint 4 (DD1) - nombre y apellido solo lectura salvo en altas nuevas
+        WebSet pbReadOnly of ojugadorNombre to (not(NavigateData.bNewRecord))
+        WebSet pbReadOnly of ojugadorApellido to (not(NavigateData.bNewRecord))
+
         Case Begin
             Case (NavigateData.eNavigateType = nfFromMain)
                 // If from main, this is a propbably a main file Select to Zoom.
