@@ -1,0 +1,145 @@
+// C:\DataFlex Projects\FutbolWebApp\AppSrc\SubirFiles.wo
+// SubirFiles - subida de ficheros PDF a las carpetas blanco y negro
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebLabel.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set piColumnCount to 12
+    Set psCaption to "Subir ficheros PDF"
+    Set peWebViewStyle to wvsDrillDown
+    Set peViewType to vtUndefined
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+
+    // Rutas absolutas de las carpetas destino (sin hardcodear unidades de Windows)
+    Property String psCarpetaBlanco ""
+    Property String psCarpetaNegro ""
+
+    Function GetCarpeta String sNombre Boolean bCreate Returns String
+        Integer iAttributes
+        String sHome sSep sPath
+        Boolean bOK
+
+        Move (SysConf(SYSCONF_DIR_SEPARATOR)) to sSep
+        Get psHome of (phoWorkspace(ghoApplication)) to sHome
+        If (Right(sHome, 1) = sSep) Begin
+            Move (Left(sHome, Length(sHome) - 1)) to sHome
+        End
+        Move (sHome - sSep - sNombre) to sPath
+
+        Get CreateDirectoryRecursive sPath to bOK
+        Function_Return sPath
+    End_Function
+
+    // Valida la extension PDF (insensible a mayusculas) y avisa si no lo es
+    Function EsPDF String sFileName Returns Boolean
+        If (Lowercase(Right(sFileName, 4)) = ".pdf") Begin
+            Function_Return True
+        End
+        Send ShowInfoBox ("Solo se permiten archivos PDF: " + sFileName) "Aviso"
+        Function_Return False
+    End_Function
+
+    Procedure End_Construct_Object
+        Forward Send End_Construct_Object
+
+        String sBlanco sNegro
+
+        Get GetCarpeta "blanco" True to sBlanco
+        Get GetCarpeta "negro" True to sNegro
+        Set psCarpetaBlanco to sBlanco
+        Set psCarpetaNegro to sNegro
+
+        // Registro obligatorio de carpetas permitidas (seguridad WebApp)
+        Send RegisterUploadFolder of ghoWebResourceManager sBlanco
+        Send RegisterUploadFolder of ghoWebResourceManager sNegro
+    End_Procedure
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+        WebSetResponsive piColumnCount rmMobile to 4
+
+        Object oTitulo is a cWebLabel
+            Set piColumnSpan to 12
+            Set psCaption to "Selecciona un PDF o arrastra archivos a una de las dos zonas"
+        End_Object
+
+        // 1) Boton de subida -> carpeta blanco
+        Object oSubir_Btn is a cWebFileUploadButton
+            Set piColumnSpan to 12
+            Set psCaption to "Subir PDF a blanco"
+            Set pbMultiFile to True
+            Set psAccept to ".pdf,application/pdf"
+
+            Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                String sPath
+                Get psCarpetaBlanco to sPath
+                If (not(EsPDF(Self, sFileName))) Begin
+                    Function_Return ""
+                End
+                Function_Return (sPath - "\" - sFileName)
+            End_Function
+
+            Procedure OnFileFinished String sFileName String sLocalPath
+                Send ShowInfoBox ("Subido a blanco: " + sFileName) "Fichero subido"
+            End_Procedure
+
+            Procedure OnUploadFinished
+                Send ShowInfoBox "Subida finalizada." "Fichero subido"
+            End_Procedure
+        End_Object
+
+        // 2) Zona de drop -> carpeta blanco
+        Object oZonaBlanco is a cWebGroup
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set psCaption to "Arrastra aqui tus PDFs -> carpeta blanco"
+        End_Object
+
+        // 3) Zona de drop -> carpeta negro
+        Object oZonaNegro is a cWebGroup
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set psCaption to "Arrastra aqui tus PDFs -> carpeta negro"
+        End_Object
+    End_Object
+
+    // Un unico helper compartido: distingue la zona por hoDropTarget
+    Object oDragDropHelper is a cWebDragDropFileHelper
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sCarpeta sPath
+
+            If (not(EsPDF(oSubirFiles, sFileName))) Begin
+                Function_Return ""
+            End
+
+            If (hoDropTarget = oZonaBlanco(Self)) Begin
+                Get psCarpetaBlanco of oSubirFiles to sCarpeta
+            End
+            Else If (hoDropTarget = oZonaNegro(Self)) Begin
+                Get psCarpetaNegro of oSubirFiles to sCarpeta
+            End
+            Else Begin
+                Function_Return ""
+            End
+
+            Move (sCarpeta - "\" - sFileName) to sPath
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Send ShowInfoBox of oSubirFiles ("Subido por arrastre: " + sFileName) "Fichero subido"
+        End_Procedure
+    End_Object
+
+    Send RegisterDropTarget of oDragDropHelper oZonaBlanco C_WebDropOnControl
+    Send RegisterDropTarget of oDragDropHelper oZonaNegro C_WebDropOnControl
+
+End_Object
