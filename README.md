@@ -7,7 +7,7 @@
 [![DataFlex](https://img.shields.io/badge/DataFlex-25.0-00599C?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyeiIvPjwvc3ZnPg==)](https://www.dataaccess.com/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Gitflow](https://img.shields.io/badge/Workflow-Gitflow-F05032?style=for-the-badge&logo=git&logoColor=white)](https://github.com/FJBP-code/FutbolWebApp)
-[![Release](https://img.shields.io/badge/Release-v0.3--sprint4-2EA043?style=for-the-badge)](https://github.com/FJBP-code/FutbolWebApp/releases/tag/v0.3-sprint4)
+[![Release](https://img.shields.io/badge/Release-v0.4--sprint5-2EA043?style=for-the-badge)](https://github.com/FJBP-code/FutbolWebApp/releases/tag/v0.4-sprint5)
 
 *Aplicación Web Mobile desarrollada en **DataFlex 25.0** conectada a **MySQL**, con navegación Drilldown y reglas de negocio centralizadas en DataDictionaries.*
 
@@ -28,6 +28,7 @@ La interfaz, móvil/táctil, se construye a partir de listados maestros (**Selec
 * **Navegación Drilldown Contextual (Mobile-First):** Flujo maestro-detalle entre `Select` y `Zoom` mediante `OnRowClick`, rutas registradas (`WebRegisterPath`) y paso de contexto entre vistas (Sprint 2): entradas por `[fila]` / `[detail]` con `NamedValues`, prompts de padre desde el Zoom hijo, lista embebida de equipos por liga y navegación *Undefined* Jugador ➔ Posición.
 * **Integración ODBC con MySQL:** Mapeo completo de tablas de negocio y tablas del sistema (`CodeType`, `CodeMast`, `WebAppUser`, `WebAppSession`, `WebAppServerProps`).
 * **Capa de Reglas de Negocio en DataDictionaries (DD1):** Validaciones de obligatoriedad e inmutabilidad, tablas de validación `CodeMast`, relaciones padre opcionales con `NULL` real en MySQL y mantenimiento transaccional de contadores con rollback automático (Sprint 4).
+* **Gestión N:M Jugador–Posición (Sprint 5):** Tabla puente `jugadorposicion` con índice único `uqJugadorPosicion`, vista dedicada `SelectJugadorPosicion.wo` y asignación bidireccional mediante botones `->` / `<-` y **Drag & Drop** con `cWebDragDropHelper`.
 * **Dashboard Interactivo:** Pantalla principal con tarjetas (*tiles*) de acceso directo a cada módulo.
 * **Seguridad e Higiene del Repositorio:** Exclusión de credenciales (`Data/DFConnId.ini`) y artefactos de compilación (`.x64.dep`, `.x64.prn`, `.exe.manifest`) en `.gitignore`, además de limpieza de pistas de acceso en `Login.wo`.
 
@@ -50,8 +51,9 @@ FutbolWebApp/
 │   ├── 📄 SelectEntrenador.wo          # Listado maestro de entrenadores
 │   ├── 📄 ZoomEntrenador.wo            # Detalle/edición de entrenador (cWebCombo Nacionalidad + Despedir)
 │   ├── 📄 Jugadores.wo                 # Listado maestro de jugadores (oSelectJugadores)
-│   ├── 📄 Jugador.wo                   # Detalle/edición de jugador (cWebCombo Nacionalidad + Ver posiciones)
+│   ├── 📄 Jugador.wo                   # Detalle/edición de jugador (cWebCombo Nacionalidad + Editar Posiciones + lista embebida)
 │   ├── 📄 SelectPosicion.wo            # Listado maestro de posiciones
+│   ├── 📄 SelectJugadorPosicion.wo     # Asignación N:M jugador-posición (botones ->/<-, Drag & Drop)
 │   ├── 📄 ZoomPosicion.wo              # Detalle/edición de posición
 │   ├── 📄 SelectEquipo.wo              # Listado maestro de equipos
 │   ├── 📄 ZoomEquipo.wo                # Detalle/edición de equipo
@@ -83,7 +85,7 @@ La base de datos `futbol` está alojada en **MySQL** y se comunica con el servid
 | **1** | `entrenador` | `centrenadorDataDictionary` | `ID`, `Nombre`, `Apellido`, `Nacionalidad`, `EquipoID` | `EquipoID` ➔ `equipo.ID` *(NULL permitido)* |
 | **2** | `equipo` | `cequipoDataDictionary` | `ID`, `Nombre`, `LigaID` | `LigaID` ➔ `liga.ID` |
 | **3** | `jugador` | `cjugadorDataDictionary` | `ID`, `Nombre`, `Apellido`, `Nacionalidad`, `EquipoID` | `EquipoID` ➔ `equipo.ID` |
-| **4** | `jugadorposicion` | `cjugadorposicionDataDictionary` | `ID`, `JugadorID`, `PosicionID` | Tabla intermedia N:M (`jugador` ↔ `posicion`) |
+| **4** | `jugadorposicion` | `cjugadorposicionDataDictionary` | `ID`, `JugadorID`, `PosicionID` | Tabla intermedia N:M (`jugador` ↔ `posicion`), índice único `uqJugadorPosicion` en `(JugadorID, PosicionID)` |
 | **5** | `liga` | `cligaDataDictionary` | `ID`, `Nombre`, `Pais`, `Equipos`, `EquiposMax` | *Tabla Maestra* |
 | **6** | `posicion` | `cposicionDataDictionary` | `ID`, `Nombre` | *Tabla Maestra* |
 
@@ -121,6 +123,29 @@ Toda la lógica crítica reside en los **DataDictionaries**, garantizando consis
 
 ---
 
+## 🔀 Gestión de Posiciones — Relación N:M (Sprint 5)
+
+La relación entre **jugador** y **posición** es N:M y se materializa en la tabla puente `jugadorposicion` (PK `ID` autoincremental e índice único **`uqJugadorPosicion`** sobre `(JugadorID, PosicionID)`), con claves foráneas a ambas tablas.
+
+### En `Jugador.wo` (Zoom de jugador)
+
+* DDOs `oposicion_DD` y **`ojugadorposicion_DD`** con `DDO_Server` al jugador y a la posición, y **`Set Constrain_File To jugador.File_Number`** para acotar la lista al jugador actual.
+* Botón **"Editar Posiciones"** que navega (vía `WebRegisterPath ntNavigateForward`) a `oSelectJugadorPosicion`.
+* **`cWebList` embebida (`oListPosiciones`)** con `pbDataAware = True` y columna `posicion.Nombre`.
+* El botón y la lista se ocultan en altas nuevas (`bNewRecord = True`) y se refrescan automáticamente en **`OnNavigateBack`** mediante `Send RefreshListFromDD`.
+
+### `SelectJugadorPosicion.wo` (vista dedicada)
+
+* Accesible **solo desde un jugador concreto** vía `nfFromParent` — **sin entrada en el menú lateral**.
+* **Dos ramas de DDO independientes** para que el `Relate` de una lista no desincronice la otra:
+  * **Rama 1 (catálogo suelto):** `oPosicionesTotalesDD` (`cposicionDataDictionary`) sin `DDO_Server`.
+  * **Rama 2 (árbol del jugador):** `oliga_DD` ➔ `oequipo_DD` ➔ `ojugador_DD` + `oposicion_DD` ➔ `ojugadorposicion_DD` (con `Constrain_File` al jugador).
+* **Lista izquierda** (posiciones totales) y **lista derecha** (posiciones del jugador), con botones centrales **`->`** (añadir) y **`<-`** (quitar).
+* Lógica reutilizable en `AnadirPosicionPorID` y `BorrarPosicionActual`: control de duplicados con `Request_Find` sobre el índice único 2, alta con `Field_Changed_Value` + `Request_Save` y baja con `Request_Delete`, refrescando siempre la lista derecha.
+* **Drag & Drop bidireccional** con `cWebDragDropHelper`: ambas listas registradas como `C_WebDragListRow` / `C_WebDropListRow`. En `OnDrop` se extrae el RowId desde **`DragData.data.sRowId`** (nunca del buffer del DD), se ignora el arrastre dentro de la misma lista y se aplica la misma lógica de los botones.
+
+---
+
 ## 🖥️ Vistas y Funcionalidades
 
 ### 1. Vistas Select y Zoom (CRUD)
@@ -136,7 +161,7 @@ Los pares **Select** (consulta y búsqueda) y **Zoom** (alta, baja y modificaci�
 | **Ligas** | `SelectLiga.wo` | `Nombre` | `ZoomLiga.wo` | `liga` |
 
 * **Navegación fluida:** Clic en fila (`pbServerOnRowClick = True`) y botón de detalle con contextos `[fila]` / `[detail]` vía `NamedValues`.
-* **Navegación contextual (Sprint 2):** Prompt de padre desde `ZoomEquipo`/`Jugador`/`ZoomEntrenador` (`OnPrompt`), botón **Ver posiciones** en `Jugador.wo` (relación N:M ➔ `nfUndefined`) y lista embebida de equipos en `ZoomLiga.wo` (`Constrain_File`).
+* **Navegación contextual (Sprint 2):** Prompt de padre desde `ZoomEquipo`/`Jugador`/`ZoomEntrenador` (`OnPrompt`), navegación inicial *Undefined* Jugador ➔ Posición (evolucionada en el Sprint 5 a la vista `SelectJugadorPosicion.wo`) y lista embebida de equipos en `ZoomLiga.wo` (`Constrain_File`).
 
 ### 2. Dashboard (`Dashboard.wo`)
 
@@ -196,10 +221,10 @@ Diseño limpio con el tema **`Df_Material`**, cuadrícula responsiva de 2 column
 El desarrollo sigue **Gitflow**: `main` reservada para entregas validadas y etiquetadas, `develop` como rama de integración y ramas `feature/*` fusionadas con `--no-ff`.
 
 ```text
-main     ●───────────────────────────●───────────────────────────────●
-         │                           │ (v0.2-sprint2)                │ (v0.3-sprint4)
-develop  ●──●──●──●──●──●──●─────────●──●──●──●──●──●────────────────●
-             \____ feature/* ____/       \__ sprint2 __/ \__ sprint4 __/
+main     ●───────────────────────────●───────────────────────────────●───────────────●
+         │                           │ (v0.2-sprint2)                │ (v0.3-sprint4)│ (v0.4-sprint5)
+develop  ●──●──●──●──●──●──●─────────●──●──●──●──●──●────────────────●───────────────●
+             \____ feature/* ____/       \__ sprint2 __/ \__ sprint4 __/  \__ sprint5 _/
 ```
 
 ### Estructura de ramas utilizadas
@@ -212,6 +237,7 @@ develop  ●──●──●──●──●──●──●────�
   | :--- | :--- |
   | **Sprint 1** | `vista-entrenador`, `vistaJugadores`, `vistaPosicion`, `vistaEquipo`, `vistaLiga`, `dashboard-tiles`, `login-sin-hint` |
   | **Sprint 2** | `sprint2-select-rowclick`, `sprint2-from-child-prompts`, `sprint2-zoomliga-btn-equipos`, `sprint2-zoomliga-lista-equipos`, `sprint2-undefined-jugador-posicion`, `sprint2-dynamic-captions`, `sprint2-namedvalues-origen` |
+  | **Sprint 5** | `sprint5-jugador-posicion` |
 
 ### 🏷️ Versiones Liberadas (Releases)
 
@@ -219,6 +245,7 @@ develop  ●──●──●──●──●──●──●────�
 | :--- | :--- | :--- |
 | `v0.2-sprint2` | Sprints 1–2 | Migración MySQL/ODBC, vistas Select/Zoom, Dashboard, Login y navegación Drilldown contextual. |
 | `v0.3-sprint4` | Sprint 4 (DD1) | Validaciones DD (`Key_Field_State`, `DD_REQUIRED`, `DD_COMMIT`), `CodeMast` + `cWebCombo`, botón Despedir (`NULL` real) y contador `liga.Equipos` con `Backout`/`Update` + script SQL. |
+| `v0.4-sprint5` | Sprint 5 | Relación N:M Jugador–Posición: tabla puente con `uqJugadorPosicion`, botón "Editar Posiciones" y lista embebida en `Jugador.wo`, vista `SelectJugadorPosicion.wo` con dos ramas de DDO, botones `->`/`<-` y Drag & Drop bidireccional con `cWebDragDropHelper`. |
 
 ---
 
