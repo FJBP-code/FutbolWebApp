@@ -8,12 +8,18 @@ Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebCombo.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cWebButton.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 Use SelectPosicion.wo
 Use SelectEquipo.wo
+Use SelectJugadorPosicion.wo
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -33,6 +39,15 @@ Object oZoomJugador is a cWebView
 
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
+    End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object 
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server To ojugador_DD
+        Set DDO_Server To oposicion_DD
+        Set Constrain_File To jugador.File_Number
     End_Object 
 
     Set Main_DD To ojugador_DD
@@ -67,16 +82,32 @@ Object oZoomJugador is a cWebView
             Set psLabel to "Nacionalidad"
         End_Object 
 
-        Object oBtnVerPosiciones is a cWebButton
+        Object oBtnEditarPosiciones is a cWebButton
             Set piColumnSpan to 12
             Set piColumnIndex to 0
-            Set psCaption to "Ver posiciones"
+            Set psCaption to "Editar Posiciones"
             
-            WebRegisterPath ntNavigateForward oSelectPosicion
+            WebRegisterPath ntNavigateForward oSelectJugadorPosicion
             
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
+        End_Object 
+
+        Object oListPosiciones is a cWebList
+            Set piColumnSpan to 0
+            Set piColumnIndex to 0
+            Set piHeight to 200
+            Set Server to ojugadorposicion_DD
+            Set pbDataAware to True
+            Set pbServerOnRowClick to False
+            Set pbShowHeader to False
+
+            Object oposicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones"
+                Set piWidth to 100
+            End_Object 
         End_Object 
 
         Object oequipoID is a cWebForm
@@ -174,12 +205,22 @@ Object oZoomJugador is a cWebView
         Send NavigateClose Self
     End_Procedure
 
+    // Sprint 5 - refresca la lista de posiciones al volver de SelectJugadorPosicion
+    Procedure OnNavigateBack Handle hoCallback tWebNavigateData NavigateData
+        Forward Send OnNavigateBack hoCallback NavigateData
+        Send RefreshListFromDD of oListPosiciones
+    End_Procedure
+
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
 
         // Sprint 4 (DD1) - nombre y apellido solo lectura salvo en altas nuevas
         WebSet pbReadOnly of ojugadorNombre to (not(NavigateData.bNewRecord))
         WebSet pbReadOnly of ojugadorApellido to (not(NavigateData.bNewRecord))
+
+        // Sprint 5 - editar posiciones solo al editar un jugador ya existente
+        WebSet pbRender of oBtnEditarPosiciones to (not(NavigateData.bNewRecord))
+        WebSet pbRender of oListPosiciones to (not(NavigateData.bNewRecord))
 
         Case Begin
             Case (NavigateData.eNavigateType = nfFromMain)
