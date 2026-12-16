@@ -7,7 +7,7 @@
 [![DataFlex](https://img.shields.io/badge/DataFlex-25.0-00599C?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyeiIvPjwvc3ZnPg==)](https://www.dataaccess.com/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Gitflow](https://img.shields.io/badge/Workflow-Gitflow-F05032?style=for-the-badge&logo=git&logoColor=white)](https://github.com/FJBP-code/FutbolWebApp)
-[![Release](https://img.shields.io/badge/Release-v0.4--sprint5-2EA043?style=for-the-badge)](https://github.com/FJBP-code/FutbolWebApp/releases/tag/v0.4-sprint5)
+[![Release](https://img.shields.io/badge/Release-v0.5--sprint6-2EA043?style=for-the-badge)](https://github.com/FJBP-code/FutbolWebApp/releases/tag/v0.5-sprint6)
 
 *Aplicación Web Mobile desarrollada en **DataFlex 25.0** conectada a **MySQL**, con navegación Drilldown y reglas de negocio centralizadas en DataDictionaries.*
 
@@ -29,6 +29,8 @@ La interfaz, móvil/táctil, se construye a partir de listados maestros (**Selec
 * **Integración ODBC con MySQL:** Mapeo completo de tablas de negocio y tablas del sistema (`CodeType`, `CodeMast`, `WebAppUser`, `WebAppSession`, `WebAppServerProps`).
 * **Capa de Reglas de Negocio en DataDictionaries (DD1):** Validaciones de obligatoriedad e inmutabilidad, tablas de validación `CodeMast`, relaciones padre opcionales con `NULL` real en MySQL y mantenimiento transaccional de contadores con rollback automático (Sprint 4).
 * **Gestión N:M Jugador–Posición (Sprint 5):** Tabla puente `jugadorposicion` con índice único `uqJugadorPosicion`, vista dedicada `SelectJugadorPosicion.wo` y asignación bidireccional mediante botones `->` / `<-` y **Drag & Drop** con `cWebDragDropHelper`.
+* **Filtros acumulativos AND (Sprint 6):** Filtros por **Liga, Equipo y Nacionalidad** en los Select de jugadores y entrenadores mediante `cWebCombo` no data-aware, `OnConstrain` por DDO y `Rebuild_Constraints` con herencia padre ➔ hijo.
+* **Subida de ficheros PDF (Sprint 6):** Vista `oSubirFiles` con `cWebFileUploadButton` y `cWebDragDropFileHelper` sobre dos `cWebGroup` (`blanco` y `negro`), validación estricta `.pdf` en servidor y `RegisterUploadFolder`.
 * **Dashboard Interactivo:** Pantalla principal con tarjetas (*tiles*) de acceso directo a cada módulo.
 * **Seguridad e Higiene del Repositorio:** Exclusión de credenciales (`Data/DFConnId.ini`) y artefactos de compilación (`.x64.dep`, `.x64.prn`, `.exe.manifest`) en `.gitignore`, además de limpieza de pistas de acceso en `Login.wo`.
 
@@ -48,9 +50,10 @@ FutbolWebApp/
 │   ├── 📄 LoginDialog.wo               # Diálogo de autenticación
 │   ├── 📄 SessionManager.wo            # Gestión de sesiones web
 │   ├── 📄 WebResourceManager.wo        # Gestión de recursos web
-│   ├── 📄 SelectEntrenador.wo          # Listado maestro de entrenadores
+│   ├── 📄 SelectEntrenador.wo          # Listado maestro de entrenadores (filtros AND Liga/Equipo/Nacionalidad)
 │   ├── 📄 ZoomEntrenador.wo            # Detalle/edición de entrenador (cWebCombo Nacionalidad + Despedir)
-│   ├── 📄 Jugadores.wo                 # Listado maestro de jugadores (oSelectJugadores)
+│   ├── 📄 Jugadores.wo                 # Listado maestro de jugadores (filtros AND Liga/Equipo/Nacionalidad)
+│   ├── 📄 SubirFiles.wo                # Subida de PDF: cWebFileUploadButton + cWebDragDropFileHelper
 │   ├── 📄 Jugador.wo                   # Detalle/edición de jugador (cWebCombo Nacionalidad + Editar Posiciones + lista embebida)
 │   ├── 📄 SelectPosicion.wo            # Listado maestro de posiciones
 │   ├── 📄 SelectJugadorPosicion.wo     # Asignación N:M jugador-posición (botones ->/<-, Drag & Drop)
@@ -70,7 +73,9 @@ FutbolWebApp/
 ├── 📁 Data/                            # Filelist.cfg, tablas del sistema y configuración ODBC (no versionada)
 ├── 📁 SQL/
 │   └── 📄 sprint4_dd1.sql              # Script idempotente: CodeType/CodeMast, migración y contadores
-├── 📄 .gitignore                       # Exclusión de credenciales, logs y artefactos de compilación
+├── 📁 blanco/                          # PDFs subidos (carpeta versionada con .gitkeep)
+├── 📁 negro/                           # PDFs subidos por arrastre (carpeta versionada con .gitkeep)
+├── 📄 .gitignore                       # Exclusión de credenciales, logs, *.pdf y artefactos de compilación
 └── 📄 FutbolWebApp.sws                 # Archivo de configuración del Workspace
 ```
 
@@ -143,6 +148,31 @@ La relación entre **jugador** y **posición** es N:M y se materializa en la tab
 * **Lista izquierda** (posiciones totales) y **lista derecha** (posiciones del jugador), con botones centrales **`->`** (añadir) y **`<-`** (quitar).
 * Lógica reutilizable en `AnadirPosicionPorID` y `BorrarPosicionActual`: control de duplicados con `Request_Find` sobre el índice único 2, alta con `Field_Changed_Value` + `Request_Save` y baja con `Request_Delete`, refrescando siempre la lista derecha.
 * **Drag & Drop bidireccional** con `cWebDragDropHelper`: ambas listas registradas como `C_WebDragListRow` / `C_WebDropListRow`. En `OnDrop` se extrae el RowId desde **`DragData.data.sRowId`** (nunca del buffer del DD), se ignora el arrastre dentro de la misma lista y se aplica la misma lógica de los botones.
+
+---
+
+## 🔎 Filtros y Subida de Ficheros (Sprint 6)
+
+### Filtros acumulativos (AND) — `Jugadores.wo` y `SelectEntrenador.wo`
+
+Ambas vistas de selección incorporan un panel con **tres `cWebCombo` no data-aware** (sin `Entry_Item`) y los botones **Filtrar** / **Quitar filtros**:
+
+* **Liga** (`oFiltroLiga_Cmb`): valor `""` = *Todas*; claves `liga.ID` y texto `liga.Nombre`.
+* **Equipo** (`oFiltroEquipo_Cmb`): valor `""` = *Todos*; claves `equipo.ID` y texto `equipo.Nombre`.
+* **Nacionalidad** (`oFiltroNacionalidad_Cmb`): valor `""` = *Todas*; claves `codemast.Code` (`ES`, `BE`, `MZ`…) y texto `codemast.Description`, recorriendo `codemast` por su índice PRIMARY (`Type='PAIS'`).
+* **`OnFill`** rellena clave/valor con `AddComboItem` (sin `Set paComboItems`: `Refill` ya reinicia el array) ➔ sin duplicados al navegar.
+* **`OnConstrain`** en `oliga_DD` (`Constrain liga.ID eq sLiga`), `oequipo_DD` (`Constrain equipo.ID eq sEquipo`) y `ojugador_DD`/`oentrenador_DD` (`Constrain <tabla>.Nacionalidad eq sNac`), **solo si el filtro no está vacío**.
+* **`Rebuild_Constraints`** sobre el DDO principal propaga los `OnConstrain` a los padres (herencia liga ➔ equipo ➔ jugador/entrenador), sumándolos con lógica **AND**; `RefreshListFromDD` refresca la lista al instante.
+* Si un combo está en *Todas/Todos*, no se aplica restricción ➔ también aparecen registros con el campo vacío o `NULL`.
+
+### Subida de ficheros PDF — `oSubirFiles` (`SubirFiles.wo`)
+
+* **`cWebFileUploadButton`** (`oSubir_Btn`) dirigido a la carpeta **`blanco`**, con `psAccept` para PDF en cliente.
+* **Dos `cWebGroup`** como zonas de arrastre: **`blanco`** y **`negro`**, registradas con `RegisterDropTarget ... C_WebDropOnControl`.
+* **`cWebDragDropFileHelper`** compartido: `OnFileDrop` distingue la zona por `hoDropTarget` y guarda en la carpeta correspondiente.
+* **Validación estricta en servidor**: `OnFileUpload` / `OnFileDrop` comprueban que el nombre termine en `.pdf` (insensible a mayúsculas); si no, devuelven `""` (cancelan) y muestran `ShowInfoBox`.
+* **Seguridad**: `RegisterUploadFolder` registra ambas carpetas en `ghoWebResourceManager`; las rutas se calculan desde `psHome` del workspace (`phoWorkspace(ghoApplication)`), sin rutas absolutas hardcodeadas.
+* **Feedback** con `OnFileFinished` / `OnUploadFinished` (nombre de archivo y carpeta destino). Los PDFs subidos se ignoran en Git (`*.pdf`); las carpetas se versionan vacías con `.gitkeep`.
 
 ---
 
@@ -221,10 +251,10 @@ Diseño limpio con el tema **`Df_Material`**, cuadrícula responsiva de 2 column
 El desarrollo sigue **Gitflow**: `main` reservada para entregas validadas y etiquetadas, `develop` como rama de integración y ramas `feature/*` fusionadas con `--no-ff`.
 
 ```text
-main     ●───────────────────────────●───────────────────────────────●───────────────●
-         │                           │ (v0.2-sprint2)                │ (v0.3-sprint4)│ (v0.4-sprint5)
-develop  ●──●──●──●──●──●──●─────────●──●──●──●──●──●────────────────●───────────────●
-             \____ feature/* ____/       \__ sprint2 __/ \__ sprint4 __/  \__ sprint5 _/
+main     ●───────────────────────────●───────────────────────────────●───────────────●───────────────●
+         │                           │ (v0.2-sprint2)                │ (v0.3-sprint4)│ (v0.4-sprint5)│ (v0.5-sprint6)
+develop  ●──●──●──●──●──●──●─────────●──●──●──●──●──●────────────────●───────────────●───────────────●
+             \____ feature/* ____/       \__ sprint2 __/ \__ sprint4 __/  \__ sprint5 _/  \__ sprint6 _/
 ```
 
 ### Estructura de ramas utilizadas
@@ -238,6 +268,7 @@ develop  ●──●──●──●──●──●──●────�
   | **Sprint 1** | `vista-entrenador`, `vistaJugadores`, `vistaPosicion`, `vistaEquipo`, `vistaLiga`, `dashboard-tiles`, `login-sin-hint` |
   | **Sprint 2** | `sprint2-select-rowclick`, `sprint2-from-child-prompts`, `sprint2-zoomliga-btn-equipos`, `sprint2-zoomliga-lista-equipos`, `sprint2-undefined-jugador-posicion`, `sprint2-dynamic-captions`, `sprint2-namedvalues-origen` |
   | **Sprint 5** | `sprint5-jugador-posicion` |
+  | **Sprint 6** | `sprint6-filtros-ficheros` |
 
 ### 🏷️ Versiones Liberadas (Releases)
 
@@ -246,6 +277,7 @@ develop  ●──●──●──●──●──●──●────�
 | `v0.2-sprint2` | Sprints 1–2 | Migración MySQL/ODBC, vistas Select/Zoom, Dashboard, Login y navegación Drilldown contextual. |
 | `v0.3-sprint4` | Sprint 4 (DD1) | Validaciones DD (`Key_Field_State`, `DD_REQUIRED`, `DD_COMMIT`), `CodeMast` + `cWebCombo`, botón Despedir (`NULL` real) y contador `liga.Equipos` con `Backout`/`Update` + script SQL. |
 | `v0.4-sprint5` | Sprint 5 | Relación N:M Jugador–Posición: tabla puente con `uqJugadorPosicion`, botón "Editar Posiciones" y lista embebida en `Jugador.wo`, vista `SelectJugadorPosicion.wo` con dos ramas de DDO, botones `->`/`<-` y Drag & Drop bidireccional con `cWebDragDropHelper`. |
+| `v0.5-sprint6` | Sprint 6 (Final) | Filtros acumulativos AND por Liga/Equipo/Nacionalidad en los Select de jugadores y entrenadores (`OnConstrain`/`Rebuild_Constraints` + `cWebCombo` manual) y vista `oSubirFiles` con `cWebFileUploadButton` y `cWebDragDropFileHelper` sobre dos `cWebGroup` hacia `blanco` y `negro`, con validación estricta `.pdf`. |
 
 ---
 
